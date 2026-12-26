@@ -10,9 +10,48 @@ on:
   workflow_dispatch:
 
 env:
-  wf_tag: v0.11.11
+  wf_tag: v1.1.1
 
 jobs:
+  build-ubuntu-2604:
+    name: ubuntu-26.04
+    runs-on: ubuntu-26.04
+    strategy:
+      matrix:
+        compiler:
+        - cc: gcc-14
+          cxx: g++-14
+          opts: "--config=gcc_config"
+        - cc: gcc-15
+          cxx: g++-15
+          opts: "--config=gcc_config"
+        - cc: clang-20
+          cxx: clang-20
+          opts: "--config=clang_config"
+        - cc: clang-21
+          cxx: clang-21
+          opts: "--config=clang_config"
+        - cc: clang-22
+          cxx: clang-22
+          opts: "--config=clang_config"
+
+    steps:
+    - name: Prepare
+      run: |
+        sudo apt update
+        sudo apt install -y libgtest-dev valgrind
+    - uses: actions/checkout@v4
+    - name: Build
+      env:
+        CC: ${{ matrix.compiler.cc }}
+        CXX: ${{ matrix.compiler.cxx }}
+        BAZEL_OPTS: ${{ matrix.compiler.opts }}
+      run: |
+        echo ${CC} ${CXX}
+        bazel build //example:all_examples //benchmark:all_benchmarks ${BAZEL_OPTS}
+        bazel test //test/... ${BAZEL_OPTS}
+        bazel test //test/... ${BAZEL_OPTS} --config=memcheck
+
   build-ubuntu-2404:
     name: ubuntu-24.04
     runs-on: ubuntu-24.04
@@ -90,7 +129,7 @@ jobs:
 
   build-ubuntu-2004:
     name: ubuntu-20.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     container:
       image: ubuntu:20.04
     steps:

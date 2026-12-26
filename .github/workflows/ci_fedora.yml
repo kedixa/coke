@@ -7,14 +7,14 @@ on:
   workflow_dispatch:
 
 env:
-  wf_tag: v0.11.11
+  wf_tag: v1.1.1
 
 jobs:
   build-fedora:
-    name: fedora-43
-    runs-on: ubuntu-24.04
+    name: fedora-45
+    runs-on: ubuntu-26.04
     container:
-      image: fedora:43
+      image: fedora:45
     steps:
     - name: Prepare
       run: |

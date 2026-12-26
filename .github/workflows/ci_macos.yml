@@ -10,12 +10,12 @@ on:
   workflow_dispatch:
 
 env:
-  wf_tag: v0.11.11
+  wf_tag: v1.1.1
 
 jobs:
-  build-macos-15:
-    name: macos-15
-    runs-on: macos-15
+  build-macos-26:
+    name: macos-26
+    runs-on: macos-26
     steps:
     - name: Prepare
       run: |

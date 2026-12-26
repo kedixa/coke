@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
 
 env:
-  wf_tag: v0.11.11
+  wf_tag: v1.1.1
 
 jobs:
   build-centos-stream9:
     name: centos-stream9
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     container:
       image: quay.io/centos/centos:stream9
     strategy:

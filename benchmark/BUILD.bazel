@@ -1,3 +1,4 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
 load("//:build.bzl", "create_benchmark_target")
 
 cc_library(

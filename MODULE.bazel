@@ -3,8 +3,8 @@ module(
     version = "0.7.0"
 )
 
-bazel_dep(name = "rules_cc", version = "0.1.1")
-bazel_dep(name = "platforms", version = "0.0.11")
+bazel_dep(name = "rules_cc", version = "0.2.17")
+bazel_dep(name = "platforms", version = "1.0.0")
 
 git_repository = use_repo_rule('@bazel_tools//tools/build_defs/repo:git.bzl',
                                'git_repository')
@@ -12,5 +12,8 @@ git_repository = use_repo_rule('@bazel_tools//tools/build_defs/repo:git.bzl',
 git_repository(
     name = "workflow",
     remote = "https://github.com/sogou/workflow.git",
-    tag = "v0.11.11",
+    tag = "v1.1.1",
+    patch_cmds = [
+        "sed -i '1i load(\"@rules_cc//cc:defs.bzl\", \"cc_library\", \"cc_binary\")' BUILD"
+    ]
 )
