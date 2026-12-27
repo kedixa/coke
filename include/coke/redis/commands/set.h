@@ -170,7 +170,7 @@ struct RedisSetCommands {
             v.push_back(std::to_string(limit));
         }
 
-        return run(std::move(v), {.flags = REDIS_FLAG_READONLY});
+        return run(std::move(v), {.slot = -2, .flags = REDIS_FLAG_READONLY});
     }
 
     /**
