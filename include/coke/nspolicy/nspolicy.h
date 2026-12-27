@@ -272,6 +272,9 @@ public:
      * the vector. Derived classes can override this method to provide a more
      * efficient implementation.
      *
+     * @pre To simplify the implementation, the addresses in addrs CANNOT be
+     *      duplicated.
+     *
      * @param addrs A vector of AddressPack representing the addresses.
      * @param replace Whether to replace the existing addresses.
      * @return Whether the addresses are added successfully.
@@ -286,6 +289,9 @@ public:
      * the vector. Derived classes can override this method to provide a more
      * efficient implementation.
      *
+     * @pre To simplify the implementation, the addresses in addrs CANNOT be
+     *      duplicated.
+     *
      * @param addrs A vector of HostPortPack representing the addresses.
      * @return Whether the addresses are removed successfully.
      *
@@ -298,6 +304,9 @@ public:
      *
      * This function convert AddressPack to HostPortPack and call the previous
      * remove_addresses function.
+     *
+     * @pre To simplify the implementation, the addresses in addrs CANNOT be
+     *      duplicated.
      *
      * @param addrs A vector of AddressPack representing the addresses.
      * @return Whether the addresses are removed successfully.

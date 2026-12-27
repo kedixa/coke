@@ -139,7 +139,7 @@ int get_state() const;
 
     `add_address`向名称服务策略添加地址`(host, port)`，返回该地址是否添加成功。若`replace`为`false`且该地址已经存在，则不会覆盖已有地址信息。
 
-    `add_addresses`为批量添加地址的接口，默认实现为逐个调用`add_address`，具体策略实现可选择更高效的方式。
+    `add_addresses`为批量添加地址的接口，默认实现为逐个调用`add_address`，具体策略实现可选择更高效的方式。要求`addrs`数组中的地址不可重复，以便简化子类的实现。
 
     ```cpp
     bool add_address(const std::string &host, const std::string &port,
@@ -153,7 +153,7 @@ int get_state() const;
 
     `remove_address`从名称服务策略移除地址`(host, port)`，返回移除操作前该地址是否存在。
 
-    `remove_addresses`为批量移除的接口，默认实现为逐个调用`remove_address`，具体策略实现可选择更高效的方式。
+    `remove_addresses`为批量移除的接口，默认实现为逐个调用`remove_address`，具体策略实现可选择更高效的方式。要求`addrs`数组中的地址不可重复，以便简化子类的实现。
 
     ```cpp
     bool remove_address(const std::string &host, const std::string &port);
