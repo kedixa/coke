@@ -238,11 +238,13 @@ public:
      */
     SharedLock &operator=(SharedLock &&other)
     {
-        if (owns)
-            co_mtx->unlock_shared();
+        if (this != &other) {
+            if (owns)
+                co_mtx->unlock_shared();
 
-        co_mtx = std::exchange(other.co_mtx, nullptr);
-        owns = std::exchange(other.owns, false);
+            co_mtx = std::exchange(other.co_mtx, nullptr);
+            owns = std::exchange(other.owns, false);
+        }
 
         return *this;
     }
