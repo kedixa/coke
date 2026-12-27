@@ -156,7 +156,7 @@ HttpClient::AwaiterType HttpClient::create_task(const std::string &url,
     }
 
     if (!header_host.empty())
-        treq->add_header_pair("Host", header_host);
+        treq->set_header_pair("Host", header_host);
 
     if (!treq->get_http_version())
         treq->set_http_version("HTTP/1.1");
