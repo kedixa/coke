@@ -311,7 +311,7 @@ private:
 class RedisResult {
 public:
     RedisResult() noexcept = default;
-    RedisResult(RedisValue &&value) noexcept : value(value) {}
+    RedisResult(RedisValue &&value) noexcept : value(std::move(value)) {}
     RedisResult(const RedisValue &value) : value(value) {}
 
     RedisResult(RedisResult &&) noexcept = default;
