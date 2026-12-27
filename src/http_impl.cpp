@@ -109,6 +109,7 @@ HttpClient::AwaiterType HttpClient::create_task(const std::string &url,
         task = WFTaskFactory::create_http_task(url, params.redirect_max,
                                                params.retry_max, nullptr);
 
+    std::string header_host;
     treq = task->get_req();
 
     if (req) {
@@ -119,20 +120,17 @@ HttpClient::AwaiterType HttpClient::create_task(const std::string &url,
         if ((!uri || !*uri) && turi && !has_proxy)
             req->set_request_uri(turi);
 
-        std::string_view req_host, treq_host;
+        std::string_view req_host;
         req_host = get_http_host(*req);
-        if (req_host.empty()) {
-            treq_host = get_http_host(*treq);
-            if (!treq_host.empty())
-                req->set_header_pair("Host", std::string(treq_host));
-        }
+        if (req_host.empty())
+            header_host = get_http_host(*treq);
 
         *treq = std::move(*req);
     }
 
     // Use simple proxy if not https
     if (has_proxy && !https) {
-        ParsedURI proxy_uri;
+        ParsedURI proxy_uri, user_uri;
         if (URIParser::parse(proxy, proxy_uri) == 0) {
             if (proxy_uri.userinfo && proxy_uri.userinfo[0]) {
                 std::string proxy_auth;
@@ -142,8 +140,23 @@ HttpClient::AwaiterType HttpClient::create_task(const std::string &url,
             }
         }
 
+        if (URIParser::parse(url, user_uri) == 0 && user_uri.host &&
+            user_uri.host[0])
+        {
+            header_host.assign(user_uri.host);
+
+            if (user_uri.port && user_uri.port[0] &&
+                strcmp(user_uri.port, "80") != 0)
+            {
+                header_host.append(":").append(user_uri.port);
+            }
+        }
+
         treq->set_request_uri(url);
     }
+
+    if (!header_host.empty())
+        treq->add_header_pair("Host", header_host);
 
     if (!treq->get_http_version())
         treq->set_http_version("HTTP/1.1");
