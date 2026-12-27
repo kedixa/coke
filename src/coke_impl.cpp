@@ -55,6 +55,7 @@ void library_init(const GlobalSettings &s)
 
     t.dns_ttl_default = s.dns_ttl_default;
     t.dns_ttl_min = s.dns_ttl_min;
+    t.dns_threads = s.dns_threads;
     t.poller_threads = s.poller_threads;
     t.handler_threads = s.handler_threads;
     t.compute_threads = s.compute_threads;
