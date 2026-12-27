@@ -119,6 +119,8 @@ public:
 
         co_mtx = std::exchange(other.co_mtx, nullptr);
         owns = std::exchange(other.owns, false);
+
+        return *this;
     }
 
     /**
