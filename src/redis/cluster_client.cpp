@@ -17,6 +17,7 @@
  */
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstring>
 #include <set>
@@ -160,6 +161,14 @@ static int16_t get_redis_key_slot(std::string_view key)
     return (int16_t)(crc % (uint16_t)REDIS_CLUSTER_SLOTS);
 }
 
+constexpr int64_t INVALID_RETRY_MS = 1000;
+
+static int64_t steady_milliseconds()
+{
+    auto now = std::chrono::steady_clock::now().time_since_epoch();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
+}
+
 void RedisClusterClientImpl::init_client()
 {
     cli_info.pipe_handshake = params.pipe_handshake;
@@ -248,7 +257,17 @@ Task<RedisResult> RedisClusterClientImpl::_execute(StrHolderVec command,
 
     for (int i = 0; i <= params.retry_max; i++) {
         auto table_ptr = get_slots_table();
-        if (!table_ptr || table_ptr->state != 0 || table_ptr->outdated) {
+        bool need_update = false;
+
+        if (!table_ptr || table_ptr->outdated)
+            need_update = true;
+        else if (table_ptr->state != 0 || table_ptr->slot_index[slot] < 0) {
+            int64_t time = steady_milliseconds() - table_ptr->update_time;
+            if (time > INVALID_RETRY_MS)
+                need_update = true;
+        }
+
+        if (need_update) {
             uint64_t ver = (table_ptr ? table_ptr->version : 0);
             table_ptr = co_await update_slots_table(ver);
         }
@@ -445,7 +464,7 @@ RedisClusterClientImpl::update_slots_table(uint64_t old_version)
     RedisSlotsTablePtr new_table;
     int retry_max = params.retry_max;
 
-    if (!cur_table || cur_table->state != 0) {
+    if (!cur_table || cur_table->state != 0 || cur_table->nodes_vec.empty()) {
         new_table = co_await update_table_impl(init_node, retry_max);
     }
     else {
@@ -486,6 +505,7 @@ RedisClusterClientImpl::update_table_impl(const RedisSlotNode &node,
         table->error = result.get_error();
         table->complete = false;
         table->version = 0;
+        table->update_time = steady_milliseconds();
         table->outdated = false;
         co_return table;
     }
@@ -539,6 +559,7 @@ RedisSlotsTablePtr RedisClusterClientImpl::parse_slots(const RedisValue &value)
         table->error = REDIS_ERR_GET_SLOT_FAILED;
         table->complete = false;
         table->version = 0;
+        table->update_time = steady_milliseconds();
         table->outdated = false;
         return table;
     }
@@ -589,6 +610,7 @@ RedisSlotsTablePtr RedisClusterClientImpl::parse_slots(const RedisValue &value)
             table->error = REDIS_ERR_GET_SLOT_FAILED;
             table->complete = false;
             table->version = 0;
+            table->update_time = steady_milliseconds();
             table->outdated = false;
             return table;
         }
@@ -630,6 +652,7 @@ RedisSlotsTablePtr RedisClusterClientImpl::parse_slots(const RedisValue &value)
     table->error = 0;
     table->complete = true;
     table->version = 0;
+    table->update_time = steady_milliseconds();
     table->outdated = false;
 
     for (int i = 0; i < REDIS_CLUSTER_SLOTS; i++) {

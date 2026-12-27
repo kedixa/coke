@@ -91,6 +91,7 @@ struct RedisSlotsTable {
 
     bool complete;
     uint64_t version;
+    int64_t update_time;
     std::atomic<bool> outdated;
     std::vector<int> slot_index;
     std::vector<RedisSlotNodes> nodes_vec;
