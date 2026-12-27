@@ -1444,6 +1444,9 @@ bool parse_integer(const std::string &str, T &val)
     constexpr T TMIN = std::numeric_limits<T>::min();
     constexpr T TMAX = std::numeric_limits<T>::max();
 
+    if (str.empty())
+        return false;
+
     const char *first = str.c_str();
     const char *last = str.c_str() + str.size();
     char *end = nullptr;
@@ -1466,6 +1469,9 @@ bool parse_integer(const std::string &str, T &val)
 {
     constexpr T TMAX = std::numeric_limits<T>::max();
 
+    if (str.empty())
+        return false;
+
     const char *first = str.c_str();
     const char *last = str.c_str() + str.size();
     char *end = nullptr;
@@ -1486,6 +1492,9 @@ template<typename T>
     requires std::floating_point<T>
 bool parse_floating(const std::string &str, T &val)
 {
+    if (str.empty())
+        return false;
+
     const char *first = str.c_str();
     const char *last = str.c_str() + str.size();
     char *end = nullptr;
