@@ -61,8 +61,8 @@ public:
     HashtableBase(const HashtableBase &) = delete;
     HashtableBase &operator=(const HashtableBase &) = delete;
 
-    HashtableBase(HashtableBase &&other) noexcept;
-    HashtableBase &operator=(HashtableBase &&other) noexcept;
+    HashtableBase(HashtableBase &&other) = delete;
+    HashtableBase &operator=(HashtableBase &&other) = delete;
 
     /**
      * @brief Check if the hashtable is empty.
@@ -384,10 +384,10 @@ public:
     Hashtable &operator=(const Hashtable &) = delete;
 
     /**
-     * @brief Move constructor and move assignment operator.
+     * @brief Hashtable is not movable.
      */
-    Hashtable(Hashtable &&other) noexcept = default;
-    Hashtable &operator=(Hashtable &&other) noexcept = default;
+    Hashtable(Hashtable &&) = delete;
+    Hashtable &operator=(Hashtable &&) = delete;
 
     ~Hashtable() = default;
 

@@ -22,7 +22,6 @@
 #include <concepts>
 #include <cstdint>
 #include <iterator>
-#include <utility>
 
 #include "workflow/rbtree.h"
 
@@ -255,30 +254,10 @@ public:
     explicit RBTree(const key_compare &cmp) noexcept : cmp(cmp) { reinit(); }
 
     /**
-     * @brief Move constructor.
+     * @brief RBTree is not movable.
      */
-    RBTree(RBTree &&other) noexcept
-        : head(other.head), root(other.root), tree_size(other.tree_size),
-          cmp(std::move(other.cmp))
-    {
-        other.reinit();
-    }
-
-    /**
-     * @brief Move assignment.
-     */
-    RBTree &operator=(RBTree &&other) noexcept
-    {
-        if (this != &other) {
-            head = other.head;
-            root = other.root;
-            tree_size = other.tree_size;
-            cmp = std::move(other.cmp);
-            other.reinit();
-        }
-
-        return *this;
-    }
+    RBTree(RBTree &&other) = delete;
+    RBTree &operator=(RBTree &&other) = delete;
 
     /**
      * @brief RBTree is not copyable.
@@ -550,20 +529,6 @@ public:
      * @return Comparator used by the tree.
      */
     key_compare key_comp() const noexcept { return cmp; }
-
-    /**
-     * @brief Swap with another tree.
-     * @param other Another tree to swap with.
-     */
-    void swap(RBTree &other) noexcept
-    {
-        if (this != &other) {
-            std::swap(head, other.head);
-            std::swap(root, other.root);
-            std::swap(tree_size, other.tree_size);
-            std::swap(cmp, other.cmp);
-        }
-    }
 
 private:
     void reinit() noexcept

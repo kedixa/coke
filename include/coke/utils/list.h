@@ -21,7 +21,6 @@
 
 #include <cstdint>
 #include <iterator>
-#include <utility>
 
 namespace coke {
 
@@ -217,26 +216,10 @@ public:
     List() noexcept { reinit(); }
 
     /**
-     * @brief Move constructor.
+     * @brief List is not movable.
      */
-    List(List &&other) noexcept : head(other.head), list_size(other.list_size)
-    {
-        other.reinit();
-    }
-
-    /**
-     * @brief Move assignment.
-     */
-    List &operator=(List &&other) noexcept
-    {
-        if (this != &other) {
-            head = other.head;
-            list_size = other.list_size;
-            other.reinit();
-        }
-
-        return *this;
-    }
+    List(List &&other) = delete;
+    List &operator=(List &&other) = delete;
 
     /**
      * @brief List is not copyable.
@@ -341,18 +324,6 @@ public:
         ++list_size;
 
         return iterator(node);
-    }
-
-    /**
-     * @brief Swap with another list.
-     * @param other Another list to swap with.
-     */
-    void swap(List &other) noexcept
-    {
-        if (this != &other) {
-            std::swap(head, other.head);
-            std::swap(list_size, other.list_size);
-        }
     }
 
 private:

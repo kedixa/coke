@@ -112,29 +112,6 @@ HashtableBase::HashtableBase() noexcept : max_factor(0.80), next_resize(0)
     head.node_index = 0;
 }
 
-HashtableBase::HashtableBase(HashtableBase &&other) noexcept
-    : head(other.head), table(std::move(other.table)),
-      nodes(std::move(other.nodes)), max_factor(other.max_factor),
-      next_resize(other.next_resize)
-{
-    other.reinit();
-}
-
-HashtableBase &HashtableBase::operator=(HashtableBase &&other) noexcept
-{
-    if (this != &other) {
-        this->reinit();
-        head = other.head;
-        table = std::move(other.table);
-        nodes = std::move(other.nodes);
-        max_factor = other.max_factor;
-        next_resize = other.next_resize;
-        other.reinit();
-    }
-
-    return *this;
-}
-
 HashtableBase::size_type HashtableBase::bucket_size(size_type bkt_index) const
 {
     size_type tbl_size = bucket_count();
