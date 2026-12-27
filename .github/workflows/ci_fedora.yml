@@ -20,8 +20,8 @@ jobs:
       run: |
         sudo dnf install -y gcc gcc-c++ openssl openssl-devel \
           gtest gtest-devel valgrind git cmake
-    - uses: actions/checkout@v4
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7
       with:
         repository: sogou/workflow
         ref: ${{ env.wf_tag }}

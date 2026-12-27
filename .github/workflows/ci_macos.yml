@@ -20,8 +20,8 @@ jobs:
     - name: Prepare
       run: |
         brew install googletest
-    - uses: actions/checkout@v4
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7
       with:
         repository: sogou/workflow
         ref: ${{ env.wf_tag }}

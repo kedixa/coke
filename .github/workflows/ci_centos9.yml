@@ -24,8 +24,8 @@ jobs:
         dnf install -y epel-release
         dnf install -y gcc gcc-c++ openssl openssl-devel \
           clang git cmake valgrind gtest-devel
-    - uses: actions/checkout@v4
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7
       with:
         repository: sogou/workflow
         ref: ${{ env.wf_tag }}
