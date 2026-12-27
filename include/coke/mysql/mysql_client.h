@@ -111,6 +111,12 @@ public:
     {
     }
 
+    /**
+     * MySQLConnection is not copyable.
+     */
+    MySQLConnection(const MySQLConnection &) = delete;
+    MySQLConnection &operator=(const MySQLConnection &) = delete;
+
     virtual ~MySQLConnection() { release_conn_id(conn_id); }
 
     /**
