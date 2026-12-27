@@ -1469,7 +1469,7 @@ bool parse_integer(const std::string &str, T &val)
 {
     constexpr T TMAX = std::numeric_limits<T>::max();
 
-    if (str.empty())
+    if (str.empty() || str.find('-') != std::string::npos)
         return false;
 
     const char *first = str.c_str();
@@ -1562,7 +1562,7 @@ inline bool parse_data_unit(const std::string &str, uintmax_t &val)
     char *end;
     int sft, lft;
 
-    if (first == last)
+    if (first == last || str.find('-') != std::string::npos)
         return false;
 
     while (first != last) {
