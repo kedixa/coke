@@ -140,9 +140,7 @@ void HashtableBase::max_load_factor(double m) noexcept
     double n = std::floor(m * bucket_count());
     size_type k = static_cast<size_type>(n);
 
-    if (k < size())
-        next_resize = k;
-
+    next_resize = k;
     max_factor = m;
 }
 
