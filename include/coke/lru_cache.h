@@ -212,6 +212,9 @@ public:
      */
     Task<int> wait()
     {
+        if (!waiting())
+            co_return TOP_SUCCESS;
+
         std::unique_lock lk(*entry->mtx);
         int ret = co_await cv_wait(lk, entry, [this] { return !waiting(); });
         co_return ret;
@@ -224,6 +227,9 @@ public:
      */
     Task<int> wait_for(NanoSec nsec)
     {
+        if (!waiting())
+            co_return TOP_SUCCESS;
+
         std::unique_lock lk(*entry->mtx);
         int ret = co_await cv_wait_for(lk, entry, nsec,
                                        [this] { return !waiting(); });
@@ -414,8 +420,12 @@ public:
         std::lock_guard lg(mtx);
 
         auto it = entry_table.find(key);
-        if (it != entry_table.end())
+        if (it != entry_table.end()) {
+            Entry *entry = it.get_pointer();
+            entry_list.erase(entry);
+            entry_list.push_back(entry);
             return std::make_pair(Handle(it.get_pointer()), false);
+        }
 
         if (entry_table.size() >= cap)
             remove_entry(entry_list.front());
@@ -434,7 +444,7 @@ public:
     template<typename U, typename... Args>
         requires (HashEqualComparable<Hash, Equal, Key, const U &> &&
                   std::constructible_from<Key, const U &> &&
-                  std::constructible_from<Value, Args && ...>)
+                  std::constructible_from<Value, Args &&...>)
     Handle put(const U &key, Args &&...args)
     {
         EntryGuard entry(new Entry(detail::LRU_SUCCESS, nullptr, key));
@@ -470,6 +480,7 @@ public:
 
     /**
      * @brief Remove the handle from the cache.
+     * @pre The handle must be in the cache.
      */
     void remove(const Handle &handle)
     {

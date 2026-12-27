@@ -206,9 +206,9 @@ public:
     template<typename ValueCreater>
     void create_value(ValueCreater &&creater)
     {
-        std::unique_lock lk(*entry->mtx);
+        std::unique_lock lk(entry->data->mtx);
         creater(entry->value);
-        entry->update_access_time();
+        entry->update_last_access();
         entry->set_state(RLRU_SUCCESS);
     }
 
@@ -236,6 +236,9 @@ public:
      */
     Task<int> wait()
     {
+        if (!waiting())
+            co_return TOP_SUCCESS;
+
         std::unique_lock lk(entry->data->mtx);
         int ret = co_await cv_wait(lk, entry, [this] { return !waiting(); });
         co_return ret;
@@ -248,6 +251,9 @@ public:
      */
     Task<int> wait_for(NanoSec nsec)
     {
+        if (!waiting())
+            co_return TOP_SUCCESS;
+
         std::unique_lock lk(entry->data->mtx);
         int ret = co_await cv_wait_for(lk, entry, nsec,
                                        [this] { return !waiting(); });
@@ -472,7 +478,7 @@ public:
     template<typename U, typename... Args>
         requires (HashEqualComparable<Hash, Equal, Key, U> &&
                   std::constructible_from<Key, const U &> &&
-                  std::constructible_from<Value, Args && ...>)
+                  std::constructible_from<Value, Args &&...>)
     Handle put(const U &key, Args &&...args)
     {
         EntryGuard entry(new Entry(detail::RLRU_SUCCESS, &data, key));
@@ -508,6 +514,7 @@ public:
 
     /**
      * @brief Remove the handle from the cache.
+     * @pre The handle must be in the cache.
      */
     void remove(const Handle &handle)
     {
