@@ -52,10 +52,7 @@ public:
     using HttpHeader = std::vector<std::pair<std::string, std::string>>;
 
 public:
-    explicit HttpClient(const HttpClientParams &params = HttpClientParams())
-        : params(params)
-    {
-    }
+    explicit HttpClient(const HttpClientParams &params = HttpClientParams());
 
     virtual ~HttpClient() = default;
 
@@ -78,6 +75,8 @@ protected:
 
 protected:
     HttpClientParams params;
+    std::string simple_proxy;
+    std::string proxy_auth;
 };
 
 } // namespace coke

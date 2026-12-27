@@ -25,38 +25,60 @@
 #include "coke/http/http_client.h"
 #include "coke/http/http_utils.h"
 
+#include "workflow/StringUtil.h"
 #include "workflow/WFTaskFactory.h"
 
 namespace coke {
 
-static int encode_auth(const char *p, std::string &auth)
+static void encode_auth(std::string userinfo, std::string &auth)
 {
-    std::size_t len = strlen(p);
-    std::size_t base64_len = (len + 2) / 3 * 4;
-    char *base64 = (char *)malloc(base64_len + 1);
+    StringUtil::url_decode(userinfo);
 
-    if (!base64)
-        return -1;
+    const char *p = userinfo.data();
+    std::size_t len = userinfo.length();
+    std::size_t base64_len = (len + 2) / 3 * 4;
+    std::string out(base64_len + 1, '\0');
+    char *base64 = out.data();
 
     EVP_EncodeBlock((unsigned char *)base64, (const unsigned char *)p, len);
     auth.append("Basic ");
     auth.append(base64, base64_len);
-
-    free(base64);
-    return 0;
 }
 
-static std::string_view get_http_host(coke::HttpRequest &req)
+static std::string_view get_header_view(coke::HttpRequest &req,
+                                        std::string_view name)
 {
-    constexpr int host_len = 4;
-
     for (const coke::HttpHeaderView &header : coke::HttpHeaderCursor(req)) {
-        if (header.name.length() != host_len)
+        if (header.name.length() != name.length())
             continue;
-        if (strncasecmp(header.name.data(), "Host", host_len) == 0)
+
+        if (strncasecmp(header.name.data(), name.data(), name.length()) == 0)
             return header.value;
     }
+
     return std::string_view();
+}
+
+HttpClient::HttpClient(const HttpClientParams &cli_params) : params(cli_params)
+{
+    if (!params.proxy.empty()) {
+        ParsedURI uri;
+        if (URIParser::parse(params.proxy, uri) == 0) {
+            if (uri.scheme && uri.scheme[0] && uri.host && uri.host[0]) {
+                simple_proxy.append(uri.scheme).append("://").append(uri.host);
+
+                if (uri.port)
+                    simple_proxy.append(":").append(uri.port);
+
+                if (uri.userinfo)
+                    encode_auth(uri.userinfo, proxy_auth);
+            }
+        }
+
+        // delay error to create task if proxy is invalid
+        if (simple_proxy.empty())
+            simple_proxy = params.proxy;
+    }
 }
 
 HttpClient::AwaiterType HttpClient::request(const std::string &url,
@@ -103,12 +125,13 @@ HttpClient::AwaiterType HttpClient::create_task(const std::string &url,
         task = WFTaskFactory::create_http_task(url, proxy, params.redirect_max,
                                                params.retry_max, nullptr);
     else if (has_proxy)
-        task = WFTaskFactory::create_http_task(proxy, 0, params.retry_max,
-                                               nullptr);
+        task = WFTaskFactory::create_http_task(simple_proxy, 0,
+                                               params.retry_max, nullptr);
     else
         task = WFTaskFactory::create_http_task(url, params.redirect_max,
                                                params.retry_max, nullptr);
 
+    bool req_has_host = false;
     std::string header_host;
     treq = task->get_req();
 
@@ -121,37 +144,45 @@ HttpClient::AwaiterType HttpClient::create_task(const std::string &url,
             req->set_request_uri(turi);
 
         std::string_view req_host;
-        req_host = get_http_host(*req);
+        req_host = get_header_view(*req, "Host");
         if (req_host.empty())
-            header_host = get_http_host(*treq);
+            header_host = get_header_view(*treq, "Host");
+        else
+            req_has_host = true;
+
+        std::string_view req_auth, treq_auth;
+        treq_auth = get_header_view(*treq, "Authorization");
+        if (!treq_auth.empty()) {
+            req_auth = get_header_view(*req, "Authorization");
+
+            if (req_auth.empty())
+                req->set_header_pair("Authorization", std::string(treq_auth));
+        }
 
         *treq = std::move(*req);
     }
 
     // Use simple proxy if not https
     if (has_proxy && !https) {
-        ParsedURI proxy_uri, user_uri;
-        if (URIParser::parse(proxy, proxy_uri) == 0) {
-            if (proxy_uri.userinfo && proxy_uri.userinfo[0]) {
-                std::string proxy_auth;
-                if (encode_auth(proxy_uri.userinfo, proxy_auth) == 0)
-                    treq->add_header_pair("Proxy-Authorization",
-                                          proxy_auth.data());
+        if (!req_has_host) {
+            ParsedURI user_uri;
+            int ret = URIParser::parse(url, user_uri);
+
+            if (ret == 0 && user_uri.host && user_uri.host[0]) {
+                header_host.assign(user_uri.host);
+
+                if (user_uri.port && user_uri.port[0] &&
+                    strcmp(user_uri.port, "80") != 0)
+                {
+                    header_host.append(":").append(user_uri.port);
+                }
             }
         }
 
-        if (URIParser::parse(url, user_uri) == 0 && user_uri.host &&
-            user_uri.host[0])
-        {
-            header_host.assign(user_uri.host);
+        if (!proxy_auth.empty())
+            treq->set_header_pair("Proxy-Authorization", proxy_auth.data());
 
-            if (user_uri.port && user_uri.port[0] &&
-                strcmp(user_uri.port, "80") != 0)
-            {
-                header_host.append(":").append(user_uri.port);
-            }
-        }
-
+        // use url as request_uri when using simple proxy
         treq->set_request_uri(url);
     }
 
