@@ -133,11 +133,15 @@ parse_redis_redirect(const std::string &err)
     std::unique_ptr<RedisSlotNode> p;
 
     if (v.size() == 3) {
-        std::size_t pos = v[2].find(':');
+        std::size_t pos = v[2].rfind(':');
         if (pos != std::string::npos) {
             p = std::make_unique<RedisSlotNode>();
             p->host = v[2].substr(0, pos);
             p->port = v[2].substr(pos + 1);
+
+            bool is_ipv6 = (p->host.find(':') != std::string::npos);
+            if (is_ipv6 && !p->host.starts_with("[") && !p->host.ends_with("]"))
+                p->host = "[" + p->host + "]";
         }
     }
 
@@ -198,6 +202,9 @@ void RedisClusterClientImpl::init_client()
 
     std::string info("coke:redis?");
 
+    // pipe_handshake don't affect the connection info
+
+    append_bool(info, "read_replica", params.read_replica);
     append_int(info, "protover", params.protover);
     append_int(info, "database", 0);
     append_string(info, "username", params.username);
@@ -374,7 +381,7 @@ Task<RedisResult> RedisClusterClientImpl::execute_impl(
             result.set_error(error);
 
             // Maybe node is down, mark the table outdated.
-            if (state == WFT_STATE_SYS_ERROR && table)
+            if (state != WFT_STATE_TASK_ERROR && table)
                 table->outdated.store(true, std::memory_order_relaxed);
 
             break;
@@ -386,8 +393,8 @@ Task<RedisResult> RedisClusterClientImpl::execute_impl(
         if (is_ask) {
             RedisArray &arr = value.get_array();
             if (arr[0].is_error()) {
-                state = WFT_STATE_TASK_ERROR;
-                error = REDIS_ERR_INVALID_REDIRECT;
+                result.set_state(WFT_STATE_TASK_ERROR);
+                result.set_error(REDIS_ERR_INVALID_REDIRECT);
                 result.set_value(std::move(arr[0]));
                 break;
             }
@@ -400,7 +407,7 @@ Task<RedisResult> RedisClusterClientImpl::execute_impl(
         if (redirect >= max_redirect || !value.is_simple_error()) {
             result.set_state(state);
             result.set_error(error);
-            result.set_value(value);
+            result.set_value(std::move(value));
             break;
         }
 
@@ -426,7 +433,7 @@ Task<RedisResult> RedisClusterClientImpl::execute_impl(
 
             // If moved, the table is outdated.
             if (is_moved && table) {
-                table->outdated = true;
+                table->outdated.store(true, std::memory_order_relaxed);
             }
 
             // Set redirect_node at last, because pnode may point to it.
@@ -438,7 +445,7 @@ Task<RedisResult> RedisClusterClientImpl::execute_impl(
         // Not a redirect, return the result.
         result.set_state(state);
         result.set_error(error);
-        result.set_value(value);
+        result.set_value(std::move(value));
         break;
     }
 
@@ -472,9 +479,12 @@ RedisClusterClientImpl::update_slots_table(uint64_t old_version)
         if (nodes_vec.size() > 1)
             retry_max = 0;
 
-        for (const auto &nodes : nodes_vec) {
+        const std::size_t size = nodes_vec.size();
+        std::size_t start = rand_u64() % size;
+        for (std::size_t i = 0; i < size; i++) {
+            const auto &nodes = nodes_vec[(start + i) % size];
             new_table = co_await update_table_impl(nodes[0], retry_max);
-            if (new_table->state == 0)
+            if (new_table->state == WFT_STATE_SUCCESS)
                 break;
         }
     }
@@ -648,7 +658,7 @@ RedisSlotsTablePtr RedisClusterClientImpl::parse_slots(const RedisValue &value)
             table->slot_index[from] = node_pos;
     }
 
-    table->state = 0;
+    table->state = WFT_STATE_SUCCESS;
     table->error = 0;
     table->complete = true;
     table->version = 0;
