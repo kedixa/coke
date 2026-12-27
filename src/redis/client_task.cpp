@@ -83,14 +83,17 @@ static StrHolderVec get_auth_command(const RedisClientInfo *info)
         command.reserve(7);
         command.emplace_back("HELLO"_sv);
         command.emplace_back("3"_sv);
-        command.emplace_back("AUTH"_sv);
 
-        if (info->username.empty())
-            command.emplace_back("default"_sv);
-        else
-            command.emplace_back(info->username);
+        if (!info->password.empty()) {
+            command.emplace_back("AUTH"_sv);
 
-        command.emplace_back(info->password);
+            if (info->username.empty())
+                command.emplace_back("default"_sv);
+            else
+                command.emplace_back(info->username);
+
+            command.emplace_back(info->password);
+        }
 
         if (!info->client_name.empty()) {
             command.emplace_back("SETNAME"_sv);
@@ -311,7 +314,7 @@ RedisRequest *RedisClientTask::handshake_without_pipe(void *conn)
 
     switch (redis_conn->next_stage) {
     case REDIS_CONN_AUTH:
-        if (!cli_info->password.empty()) {
+        if (!cli_info->password.empty() || cli_info->protover == 3) {
             command = get_auth_command(cli_info);
 
             redis_conn->current_stages.push_back(REDIS_CONN_AUTH);
@@ -429,7 +432,7 @@ RedisRequest *RedisClientTask::handshake_with_pipe(void *conn)
     StrHolderVec command;
     auto &stages = redis_conn->current_stages;
 
-    if (!cli_info->password.empty()) {
+    if (!cli_info->password.empty() || cli_info->protover == 3) {
         commands.push_back(get_auth_command(cli_info));
         stages.push_back(REDIS_CONN_AUTH);
     }
