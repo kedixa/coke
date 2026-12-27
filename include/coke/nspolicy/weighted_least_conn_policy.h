@@ -89,7 +89,7 @@ protected:
         }
         else if (new_count < conn_count) {
             uint64_t diff = conn_count - new_count;
-            if (diff < virtual_count)
+            if (diff > virtual_count)
                 diff = virtual_count;
 
             conn_count -= diff;
