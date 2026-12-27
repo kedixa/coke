@@ -212,6 +212,18 @@ coke::Task<> wait_future()
         }
         EXPECT_EQ(done, futs.size());
     }
+
+    // empty futures
+    {
+        std::vector<coke::Future<void>> futs;
+        int ret;
+
+        ret = co_await coke::wait_futures_for(futs, 1, milliseconds(100));
+        EXPECT_EQ(ret, coke::TOP_SUCCESS);
+        EXPECT_EQ(futs.size(), 0);
+
+        co_await coke::wait_futures(futs, 1);
+    }
 }
 
 TEST(FUTURE, string)

@@ -61,7 +61,7 @@ public:
     bool try_wait() const
     {
         std::lock_guard<std::mutex> lg(this->mtx);
-        return this->expected >= 0;
+        return this->expected <= 0;
     }
 
     /**

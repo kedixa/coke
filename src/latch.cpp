@@ -46,7 +46,7 @@ void Latch::count_down(long n)
 
 LatchAwaiter Latch::create_awaiter(long n)
 {
-    LatchAwaiter a;
+    LatchAwaiter a(LatchAwaiter::ImmediateTag{}, LATCH_SUCCESS);
     const void *addr = nullptr;
 
     {
@@ -59,7 +59,7 @@ LatchAwaiter Latch::create_awaiter(long n)
                 addr = get_addr();
             }
             else {
-                a = SleepAwaiter(get_addr(), coke::inf_dur, false);
+                a = LatchAwaiter(get_addr(), coke::inf_dur, false);
             }
         }
     }
@@ -77,7 +77,7 @@ LatchAwaiter Latch::wait_impl(detail::TimedWaitHelper helper)
     if (this->expected > 0)
         return sleep(get_addr(), helper);
     else
-        return SleepAwaiter();
+        return LatchAwaiter(LatchAwaiter::ImmediateTag{}, LATCH_SUCCESS);
 }
 
 } // namespace coke

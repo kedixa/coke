@@ -60,6 +60,18 @@ coke::Task<> simple_latch()
         co_await lt.wait();
         EXPECT_EQ(s, t);
     }
+
+    {
+        coke::Latch lt(1);
+        int ret;
+
+        EXPECT_EQ(lt.try_wait(), false);
+        lt.count_down();
+        EXPECT_EQ(lt.try_wait(), true);
+
+        ret = co_await lt.wait();
+        EXPECT_EQ(ret, coke::LATCH_SUCCESS);
+    }
 }
 
 coke::Task<> ret_value()

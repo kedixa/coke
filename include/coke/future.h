@@ -277,11 +277,12 @@ Future<T> create_future(Task<T> &&task)
 template<Cokeable T>
 Task<void> wait_futures(std::vector<Future<T>> &futs, std::size_t n)
 {
-    if (n == 0)
+    if (n == 0 || futs.empty())
         co_return;
     else if (n > futs.size())
         n = futs.size();
 
+    // n > 0
     detail::FutureWaitHelper helper(n);
 
     for (Future<T> &fut : futs) {
@@ -306,11 +307,12 @@ template<Cokeable T>
 Task<int> wait_futures_for(std::vector<Future<T>> &futs, std::size_t n,
                            NanoSec nsec)
 {
-    if (n == 0)
+    if (n == 0 || futs.empty())
         co_return TOP_SUCCESS;
     else if (n > futs.size())
         n = futs.size();
 
+    // n > 0
     detail::FutureWaitHelper helper(n);
     int ret;
 
