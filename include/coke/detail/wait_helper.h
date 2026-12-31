@@ -21,6 +21,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <type_traits>
 #include <vector>
 
@@ -31,12 +32,12 @@ namespace coke::detail {
 
 template<typename T>
 struct ValueHelper {
-    void set_value(T &&t) { value = std::move(t); }
+    void set_value(T &&t) { value.emplace(std::move(t)); }
 
-    T get_value() { return std::move(value); }
+    T get_value() { return std::move(value).value(); }
 
 private:
-    T value;
+    std::optional<T> value;
 };
 
 template<>
@@ -50,12 +51,21 @@ struct MValueHelper {
 
     MValueHelper(std::size_t n) { value.resize(n); }
 
-    void set_value(std::size_t i, T &&t) { value[i] = std::move(t); }
+    void set_value(std::size_t i, T &&t) { value[i].emplace(std::move(t)); }
 
-    std::vector<T> get_value() { return std::move(value); }
+    std::vector<T> get_value()
+    {
+        std::vector<T> ret;
+        ret.reserve(value.size());
+
+        for (auto &v : value)
+            ret.emplace_back(std::move(v).value());
+
+        return ret;
+    }
 
 private:
-    std::vector<T> value;
+    std::vector<std::optional<T>> value;
 };
 
 /**
