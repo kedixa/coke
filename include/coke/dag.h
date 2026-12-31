@@ -185,7 +185,8 @@ protected:
 
     Task<> invoke(detail::DagContext<T> &ctx, dag_index_t id)
     {
-        // TODO yield when recursive
+        if (prevent_recursive_stack())
+            co_await yield();
 
         auto &func = nodes[id]->func;
         if (func)
