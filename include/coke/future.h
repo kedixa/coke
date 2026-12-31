@@ -174,7 +174,18 @@ public:
     }
 
     Promise(Promise &&) = default;
-    Promise &operator=(Promise &&) = default;
+
+    Promise &operator=(Promise &&rhs) noexcept
+    {
+        if (this != &rhs) {
+            if (state && state->get_state() == FUTURE_STATE_NOTSET)
+                state->set_broken();
+
+            state = std::move(rhs.state);
+        }
+
+        return *this;
+    }
 
     Promise(const Promise &) = delete;
     Promise &operator=(const Promise &) = delete;
