@@ -228,7 +228,7 @@ struct RedisStringCommands {
     auto incrbyfloat(StrHolder key, double value)
     {
         auto v = make_shv("INCRBYFLOAT"_sv, std::move(key),
-                          std::to_string(value));
+                          detail::dbl_to_str(value));
         return run(std::move(v));
     }
 

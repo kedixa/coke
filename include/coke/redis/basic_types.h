@@ -19,6 +19,7 @@
 #ifndef COKE_REDIS_BASIC_TYPES_H
 #define COKE_REDIS_BASIC_TYPES_H
 
+#include <charconv>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -127,6 +128,20 @@ struct RedisClientInfo {
     // Attention: Update full_info when RedisClientInfo has new members.
     ClientConnInfo conn_info;
 };
+
+namespace detail {
+
+inline std::string dbl_to_str(double value)
+{
+    char buf[64];
+    std::to_chars_result res;
+
+    // Assume always success.
+    res = std::to_chars(buf, buf + sizeof(buf), value);
+    return std::string(buf, res.ptr - buf);
+}
+
+} // namespace detail
 
 } // namespace coke
 

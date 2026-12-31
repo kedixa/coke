@@ -80,9 +80,14 @@ struct RedisListCommands {
 
         src_side.append_to(v);
         dst_side.append_to(v);
-        v.push_back(std::to_string(timeout_sec));
+        v.push_back(detail::dbl_to_str(timeout_sec));
 
-        int32_t block_ms = static_cast<int32_t>(timeout_sec * 1000);
+        int32_t block_ms;
+        if (timeout_sec > 0 && timeout_sec < 1e-3)
+            block_ms = 1;
+        else
+            block_ms = static_cast<int32_t>(timeout_sec * 1000);
+
         return run(std::move(v), {.block_ms = block_ms});
     }
 
@@ -116,7 +121,7 @@ struct RedisListCommands {
 
         v.reserve(keys.size() + 4 + opt_size);
         v.push_back("BLMPOP"_sv);
-        v.push_back(std::to_string(timeout_sec));
+        v.push_back(detail::dbl_to_str(timeout_sec));
         v.push_back(std::to_string(keys.size()));
 
         for (auto &key : keys)
@@ -129,7 +134,12 @@ struct RedisListCommands {
             v.push_back(std::to_string(count));
         }
 
-        int32_t block_ms = static_cast<int32_t>(timeout_sec * 1000);
+        int32_t block_ms;
+        if (timeout_sec > 0 && timeout_sec < 1e-3)
+            block_ms = 1;
+        else
+            block_ms = static_cast<int32_t>(timeout_sec * 1000);
+
         return run(std::move(v), {.slot = -3, .block_ms = block_ms});
     }
 
@@ -154,9 +164,14 @@ struct RedisListCommands {
         for (auto &key : keys)
             v.push_back(std::move(key));
 
-        v.push_back(std::to_string(timeout_sec));
+        v.push_back(detail::dbl_to_str(timeout_sec));
 
-        int32_t block_ms = static_cast<int32_t>(timeout_sec * 1000);
+        int32_t block_ms;
+        if (timeout_sec > 0 && timeout_sec < 1e-3)
+            block_ms = 1;
+        else
+            block_ms = static_cast<int32_t>(timeout_sec * 1000);
+
         return run(std::move(v), {.block_ms = block_ms});
     }
 
@@ -181,9 +196,14 @@ struct RedisListCommands {
         for (auto &key : keys)
             v.push_back(std::move(key));
 
-        v.push_back(std::to_string(timeout_sec));
+        v.push_back(detail::dbl_to_str(timeout_sec));
 
-        int32_t block_ms = static_cast<int32_t>(timeout_sec * 1000);
+        int32_t block_ms;
+        if (timeout_sec > 0 && timeout_sec < 1e-3)
+            block_ms = 1;
+        else
+            block_ms = static_cast<int32_t>(timeout_sec * 1000);
+
         return run(std::move(v), {.block_ms = block_ms});
     }
 
@@ -204,9 +224,14 @@ struct RedisListCommands {
         v.push_back("BRPOPLPUSH"_sv);
         v.push_back(std::move(src_key));
         v.push_back(std::move(dst_key));
-        v.push_back(std::to_string(timeout_sec));
+        v.push_back(detail::dbl_to_str(timeout_sec));
 
-        int32_t block_ms = static_cast<uint32_t>(timeout_sec * 1000);
+        int32_t block_ms;
+        if (timeout_sec > 0 && timeout_sec < 1e-3)
+            block_ms = 1;
+        else
+            block_ms = static_cast<int32_t>(timeout_sec * 1000);
+
         return run(std::move(v), {.block_ms = block_ms});
     }
 

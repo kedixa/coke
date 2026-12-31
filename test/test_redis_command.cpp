@@ -199,7 +199,7 @@ TEST(REDIS_COMMAND, hash)
     cli.hincrby("key", "field", 1).check({"HINCRBY", "key", "field", "1"});
 
     cli.hincrbyfloat("key", "field", 3.14)
-        .check({"HINCRBYFLOAT", "key", "field", std::to_string(3.14)});
+        .check({"HINCRBYFLOAT", "key", "field", "3.14"});
 
     cli.hkeys("key").check({"HKEYS", "key"});
 
@@ -275,20 +275,17 @@ TEST(REDIS_COMMAND, list)
 
     cli.blmove("source", "destination", coke::RedisOptLeft{},
                coke::RedisOptRight{}, 1)
-        .check({"BLMOVE", "source", "destination", "LEFT", "RIGHT",
-                std::to_string(1.0)});
+        .check({"BLMOVE", "source", "destination", "LEFT", "RIGHT", "1"});
 
     cli.blmpop(1.0, {"key1", "key2"}, coke::RedisOptLeft{})
-        .check({"BLMPOP", std::to_string(1.0), "2", "key1", "key2", "LEFT"});
+        .check({"BLMPOP", "1", "2", "key1", "key2", "LEFT"});
 
-    cli.blpop({"key1", "key2"}, 1.0)
-        .check({"BLPOP", "key1", "key2", std::to_string(1.0)});
+    cli.blpop({"key1", "key2"}, 1.0).check({"BLPOP", "key1", "key2", "1"});
 
-    cli.brpop({"key1", "key2"}, 1.0)
-        .check({"BRPOP", "key1", "key2", std::to_string(1.0)});
+    cli.brpop({"key1", "key2"}, 1.0).check({"BRPOP", "key1", "key2", "1"});
 
     cli.brpoplpush("source", "destination", 1.0)
-        .check({"BRPOPLPUSH", "source", "destination", std::to_string(1.0)});
+        .check({"BRPOPLPUSH", "source", "destination", "1"});
 
     cli.lindex("key", 0).check({"LINDEX", "key", "0"});
 
@@ -431,8 +428,7 @@ TEST(REDIS_COMMAND, string)
 
     cli.incrby("key", 10).check({"INCRBY", "key", "10"});
 
-    cli.incrbyfloat("key", 3.14)
-        .check({"INCRBYFLOAT", "key", std::to_string(3.14)});
+    cli.incrbyfloat("key", 3.14).check({"INCRBYFLOAT", "key", "3.14"});
 
     cli.lcs("key1", "key2",
             {.len = true,

@@ -306,7 +306,7 @@ struct RedisHashCommands {
     auto hincrbyfloat(StrHolder key, StrHolder field, double increment)
     {
         auto v = make_shv("HINCRBYFLOAT"_sv, std::move(key), std::move(field),
-                          std::to_string(increment));
+                          detail::dbl_to_str(increment));
         return run(std::move(v));
     }
 
