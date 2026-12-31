@@ -77,7 +77,7 @@ public:
     ~RedisValue()
     {
         if ((is_array_like() && array_size() > 0) ||
-            (is_map() && map_size() > 0))
+            (is_map() && map_size() > 0) || has_attribute())
         {
             destroy_redis_value(*this);
         }

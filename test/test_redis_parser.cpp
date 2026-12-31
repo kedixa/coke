@@ -186,7 +186,7 @@ TEST(REDIS_PARSER, memory_attack)
     {
         std::string data;
 
-        for (int i = 0; i < 4096; i++)
+        for (int i = 0; i < 512; i++)
             data.append("*4294967295\r\n");
 
         test_parse(data, 0);
@@ -202,7 +202,7 @@ TEST(REDIS_PARSER, memory_attack)
 
         data.append("_\r\n");
 
-        test_parse(data, 1, &val);
+        test_parse(data, -1, &val);
     }
 }
 

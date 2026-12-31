@@ -32,6 +32,7 @@ enum : int {
 constexpr std::size_t REDIS_STRING_INIT_SIZE_HINT = 256 * 1024;
 constexpr std::size_t REDIS_ARRAY_INIT_SIZE_HINT = 16;
 constexpr std::size_t REDIS_INLINE_COMMAND_SIZE_HINT = 8;
+constexpr std::size_t REDIS_VALUE_MAX_DEPTH = 1024;
 
 static const char *find_lf(const char *ptr, const char *end)
 {
@@ -78,6 +79,11 @@ int RedisParser::append(const char *data, std::size_t *dsize)
 
             // ret == 0 means parse type line finished, clear the line buffer
             buf.clear();
+        }
+
+        if (stack.size() > REDIS_VALUE_MAX_DEPTH) {
+            errno = EBADMSG;
+            return -1;
         }
 
         if (stack_empty()) {
