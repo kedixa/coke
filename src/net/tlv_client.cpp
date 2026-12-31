@@ -69,6 +69,10 @@ TlvClient::TlvClient(const TlvClientParams &params, bool unique_conn)
 
     info.pop_back();
     cli_info.conn_info = ClientConnInfo::create_instance(info, unique_conn);
+
+    // Disable retry when use transaction.
+    if (unique_conn)
+        this->params.retry_max = 0;
 }
 
 Task<TlvResult> TlvClient::request(int32_t type, StrHolder value)
